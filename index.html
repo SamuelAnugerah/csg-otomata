@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Context Sensitive Grammar | Teori Bahasa dan Otomata</title>
+
+<!-- ===== Font, Tailwind, KaTeX (butuh koneksi internet) ===== -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Konfigurasi Tailwind: ubah font atau warna di sini
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: { fontFamily: {
+      sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+      mono: ['"JetBrains Mono"', 'monospace']
+    } } }
+  };
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<!-- ===== Komponen yang dipakai berulang ===== -->
+<style type="text/tailwindcss">
+  @layer components {
+    .section   { @apply max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-20; }
+    .eyebrow   { @apply text-sm font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400; }
+    .heading   { @apply mt-2 text-3xl font-extrabold tracking-tight; }
+    .lead      { @apply mt-3 max-w-3xl text-slate-600 dark:text-slate-400 leading-relaxed; }
+    .card      { @apply rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm; }
+    .btn       { @apply rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed; }
+    .btn-main  { @apply btn bg-indigo-600 text-white hover:bg-indigo-500; }
+    .btn-soft  { @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
+    .tab       { @apply btn-soft; }
+    .tab-on    { @apply !bg-indigo-600 !text-white; }
+    .chip      { @apply font-mono rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-sm; }
+    .cell      { @apply flex h-12 w-10 shrink-0 items-center justify-center rounded-lg border-2 font-mono text-lg font-bold transition-all; }
+    .field     { @apply rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm; }
+  }
+</style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 font-sans antialiased">
+
+<!-- ================= NAVBAR ================= -->
+<header class="sticky top-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <a href="#home" class="font-extrabold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Context Sensitive Grammar</a>
+    <nav id="navDesktop" class="hidden lg:flex gap-5 text-sm font-semibold">
+      <a href="#konsep">Konsep</a><a href="#perbandingan">Perbandingan</a><a href="#simulasi">Simulasi</a>
+      <a href="#lba">LBA</a><a href="#studi">Studi Kasus</a><a href="#kuis">Kuis</a><a href="#referensi">Referensi</a>
+    </nav>
+    <div class="flex gap-2">
+      <button id="themeBtn" class="btn-soft" aria-label="Ganti tema">🌙</button>
+      <button id="menuBtn" class="btn-soft lg:hidden" aria-label="Buka menu">☰</button>
+    </div>
+  </div>
+  <nav id="navMobile" class="hidden lg:hidden px-4 pb-4 grid grid-cols-2 gap-3 text-sm font-semibold"></nav>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section id="home" class="max-w-4xl mx-auto px-4 py-20 sm:py-28 text-center">
+  <span class="inline-block rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-4 py-1.5 text-sm font-bold">Teori Bahasa dan Otomata</span>
+  <h1 class="mt-6 text-4xl sm:text-6xl font-extrabold tracking-tight">Context Sensitive <span class="text-indigo-600 dark:text-indigo-400">Grammar</span></h1>
+  <p class="mt-5 text-lg text-slate-600 dark:text-slate-400">Tata bahasa yang aturan produksinya boleh bergantung pada simbol di sekitarnya. Pelajari cara kerjanya dan mesin pengenalnya, Linear Bounded Automata.</p>
+  <a href="#konsep" class="btn-main inline-block mt-8 !px-6 !py-3 !text-base">Mulai Pelajari Materi ↓</a>
+</section>
+
+<!-- ================= BAGIAN 1: KONSEP ================= -->
+<section id="konsep" class="section">
+  <p class="eyebrow">Bagian 1</p>
+  <h2 class="heading">Apa itu Context Sensitive Grammar?</h2>
+  <p class="lead"><b>Latar belakang:</b> Context Free Grammar (CFG) bisa menjamin jumlah <span class="chip">a</span> sama dengan jumlah <span class="chip">b</span>, tetapi tidak bisa menjamin jumlah <span class="chip">a</span>, <span class="chip">b</span>, <span class="chip">c</span> sama sekaligus. Untuk itu dibutuhkan aturan yang dapat "melihat tetangga". Inilah CSG, yaitu grammar <b>Tipe-1</b> pada Hierarki Chomsky.</p>
+
+  <div class="card mt-8">
+    <h3 class="font-bold text-lg">Definisi formal</h3>
+    <p class="mt-2">CSG adalah 4-tuple \(G = (V, \Sigma, P, S)\):</p>
+    <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-4"><b class="font-mono text-indigo-600 dark:text-indigo-400">V</b><p class="text-sm">Himpunan variabel (non-terminal)</p></div>
+      <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-4"><b class="font-mono text-indigo-600 dark:text-indigo-400">Σ</b><p class="text-sm">Himpunan simbol terminal</p></div>
+      <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-4"><b class="font-mono text-indigo-600 dark:text-indigo-400">P</b><p class="text-sm">Himpunan aturan produksi</p></div>
+      <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-4"><b class="font-mono text-indigo-600 dark:text-indigo-400">S</b><p class="text-sm">Simbol awal, anggota V</p></div>
+    </div>
+  </div>
+
+  <h3 class="mt-10 text-xl font-bold">Bagaimana aturan produksinya bekerja?</h3>
+  <div class="mt-4 grid md:grid-cols-2 gap-4">
+    <div class="card">
+      <h4 class="font-bold">Bentuk konteks</h4>
+      <div class="my-3 overflow-x-auto">\[\alpha A \beta \rightarrow \alpha \gamma \beta\]</div>
+      <p class="text-sm leading-relaxed">Variabel \(A\) boleh diganti \(\gamma\) <b>hanya jika</b> diapit konteks kiri \(\alpha\) dan konteks kanan \(\beta\). Konteksnya tidak berubah, dan \(\gamma\) tidak boleh kosong.</p>
+    </div>
+    <div class="card">
+      <h4 class="font-bold">Bentuk non-contracting</h4>
+      <div class="my-3 overflow-x-auto">\[u \rightarrow v, \quad |u| \le |v|\]</div>
+      <p class="text-sm leading-relaxed">Sisi kiri memuat minimal satu variabel, dan hasil ganti tidak boleh lebih pendek. Kedua bentuk ini membangkitkan kelas bahasa yang sama.</p>
+    </div>
+  </div>
+  <div class="mt-4 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm leading-relaxed">
+    <b>Contoh:</b> aturan <span class="chip">aB → ab</span> berarti B boleh menjadi b hanya bila tepat di kirinya ada a.
+    <br><b>Pengecualian:</b> <span class="chip">S → ε</span> diizinkan jika S tidak pernah muncul di sisi kanan aturan mana pun.
+  </div>
+
+  <h3 class="mt-10 text-xl font-bold">Analogi dunia nyata</h3>
+  <div class="mt-4 grid md:grid-cols-3 gap-4">
+    <div class="card"><div class="text-3xl">🗣️</div><h4 class="mt-2 font-bold">Kata "bisa"</h4><p class="mt-1 text-sm">"Ular itu punya <i>bisa</i>" dan "Saya <i>bisa</i> berenang". Maknanya ditentukan kata di sekitarnya.</p></div>
+    <div class="card"><div class="text-3xl">🚪</div><h4 class="mt-2 font-bold">Pintu berakses</h4><p class="mt-1 text-sm">Pintu hanya terbuka jika kartu <b>dan</b> ruangannya cocok. Aturan hanya aktif pada situasi tertentu.</p></div>
+    <div class="card"><div class="text-3xl">🧱</div><h4 class="mt-2 font-bold">Menyusun balok</h4><p class="mt-1 text-sm">Balok boleh ditukar atau diganti, tetapi barisan tidak boleh menjadi lebih pendek (non-contracting).</p></div>
+  </div>
+  <p class="mt-3 text-xs text-slate-500">Analogi hanya membantu intuisi. CSG bekerja pada simbol, bukan pada makna kata.</p>
+</section>
+
+<!-- ================= PERBANDINGAN ================= -->
+<section id="perbandingan" class="section">
+  <p class="eyebrow">Perbandingan</p>
+  <h2 class="heading">Regular vs Context Free vs Context Sensitive</h2>
+  <p class="lead">Semakin longgar bentuk aturannya, semakin kuat bahasanya, dan semakin sulit dianalisis. Hubungannya: Regular ⊂ Context Free ⊂ Context Sensitive ⊂ Recursively Enumerable.</p>
+  <div class="card mt-8 !p-0 overflow-x-auto">
+    <table class="w-full min-w-[700px] text-sm text-left">
+      <thead class="bg-indigo-600 text-white"><tr><th class="p-3">Aspek</th><th class="p-3">Regular (Tipe-3)</th><th class="p-3">Context Free (Tipe-2)</th><th class="p-3">Context Sensitive (Tipe-1)</th></tr></thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800 [&_td]:p-3 [&_td:first-child]:font-bold">
+        <tr><td>Bentuk aturan</td><td class="font-mono">A → aB | a</td><td class="font-mono">A → γ</td><td class="font-mono">αAβ → αγβ</td></tr>
+        <tr><td>Sisi kiri</td><td>Satu variabel</td><td>Satu variabel</td><td>Boleh beberapa simbol</td></tr>
+        <tr><td>Memakai konteks?</td><td>Tidak</td><td>Tidak</td><td>Ya</td></tr>
+        <tr><td>Mesin pengenal</td><td>Finite Automata</td><td>Pushdown Automata (nondeterministik)</td><td>Linear Bounded Automata (nondeterministik)</td></tr>
+        <tr><td>Memori mesin</td><td>Hanya state</td><td>Stack</td><td>Pita sebatas panjang input</td></tr>
+        <tr><td>Contoh bahasa</td><td class="font-mono">a*b*</td><td class="font-mono">aⁿbⁿ</td><td class="font-mono">aⁿbⁿcⁿ</td></tr>
+        <tr><td>Uji keanggotaan</td><td>Linear, O(n)</td><td>Polinomial, O(n³) (CYK)</td><td>Decidable, PSPACE-complete</td></tr>
+        <tr><td>Uji bahasa kosong</td><td>Decidable</td><td>Decidable</td><td>Undecidable</td></tr>
+        <tr><td>Tertutup terhadap irisan dan komplemen</td><td>Ya</td><td>Tidak</td><td>Ya</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= BAGIAN 2: SIMULASI DERIVASI ================= -->
+<section id="simulasi" class="section">
+  <p class="eyebrow">Bagian 2 · Simulasi A</p>
+  <h2 class="heading">Derivasi string aⁿbⁿcⁿ</h2>
+  <p class="lead">Pilih nilai n, lalu jalankan. Bagian kuning adalah yang akan diganti, bagian hijau adalah hasil penggantian.</p>
+
+  <div class="card mt-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="text-sm font-bold">n = <span id="nValue" class="font-mono">2</span></label>
+      <input id="nSlider" type="range" min="1" max="5" value="2" class="accent-indigo-600">
+      <button id="dPlay" class="btn-main">▶ Play</button>
+      <button id="dPrev" class="btn-soft">◀ Prev</button>
+      <button id="dNext" class="btn-soft">Next ▶</button>
+      <button id="dReset" class="btn-soft">↺ Reset</button>
+      <label class="text-sm">Kecepatan <select id="dSpeed" class="field"><option value="1800">Lambat</option><option value="1000" selected>Normal</option><option value="450">Cepat</option></select></label>
+    </div>
+    <div class="mt-5 grid lg:grid-cols-3 gap-4">
+      <ol id="ruleList" class="space-y-2 text-sm font-mono"></ol>
+      <div class="lg:col-span-2 min-w-0">
+        <p id="dStep" class="text-sm font-bold text-slate-500"></p>
+        <div id="dString" class="mt-2 flex gap-1 overflow-x-auto py-3"></div>
+        <p id="dInfo" aria-live="polite" class="mt-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 p-4 text-sm"></p>
+        <h4 class="mt-4 text-sm font-bold">Log langkah</h4>
+        <div id="dLog" class="mt-1 h-40 overflow-y-auto rounded-xl bg-slate-900 text-slate-100 p-3 font-mono text-xs space-y-1"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LBA + SIMULASI B ================= -->
+<section id="lba" class="section">
+  <p class="eyebrow">Bagian 2 · Simulasi B</p>
+  <h2 class="heading">Linear Bounded Automata (LBA)</h2>
+  <p class="lead">LBA adalah Turing Machine nondeterministik yang head-nya <b>tidak boleh keluar dari area input</b>. Area itu dibatasi penanda kiri ⊢ dan kanan ⊣. Bahasa yang dikenali LBA tepat sama dengan bahasa context sensitive.</p>
+  <div class="mt-6 grid md:grid-cols-3 gap-4">
+    <div class="card"><h3 class="font-bold">📼 Pita terbatas</h3><p class="mt-1 text-sm">Ruang kerja sebanding (linear) dengan panjang input. Penanda ujung tidak boleh dilewati atau ditimpa.</p></div>
+    <div class="card"><h3 class="font-bold">✍️ Baca dan tulis</h3><p class="mt-1 text-sm">Head membaca, menulis ulang simbol, lalu bergerak ke kiri atau kanan sesuai fungsi transisi.</p></div>
+    <div class="card"><h3 class="font-bold">🔗 Kaitan dengan CSG</h3><p class="mt-1 text-sm">Karena aturan CSG tidak memendekkan string, derivasi bisa ditelusuri balik tanpa butuh ruang lebih dari input.</p></div>
+  </div>
+  <div class="card mt-4 text-sm overflow-x-auto">
+    <b>Notasi (salah satu bentuk umum):</b> \(M = (Q, \Sigma, \Gamma, \delta, q_0, \vdash, \dashv, F)\)
+    <p class="mt-1">Q: state, Σ: alfabet input, Γ: alfabet pita, δ: transisi, q₀: state awal, ⊢ ⊣: penanda ujung, F: state penerima.</p>
+  </div>
+
+  <div class="card mt-4">
+    <h3 class="font-bold">Simulasi: apakah input termasuk aⁿbⁿcⁿ (n ≥ 1)?</h3>
+    <p class="text-sm mt-1">Idenya: tandai satu a (X), satu b (Y), satu c (Z), lalu ulangi. Mesin contoh ini deterministik, yang merupakan kasus khusus LBA.</p>
+    <div class="mt-4 flex flex-wrap gap-2 items-center">
+      <input id="lInput" class="field w-44" value="aabbcc" maxlength="15" aria-label="String input">
+      <button id="lLoad" class="btn-soft">Muat</button>
+      <button id="lPlay" class="btn-main">▶ Play</button>
+      <button id="lNext" class="btn-soft">Next ▶</button>
+      <button id="lReset" class="btn-soft">↺ Reset</button>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">Hanya huruf a, b, c (maksimal 15). Coba juga: aaabbbccc, aabbc, abcabc.</p>
+    <div id="tape" class="mt-4 flex gap-1 overflow-x-auto pt-2 pb-8"></div>
+    <div class="flex flex-wrap gap-3 text-sm font-bold">
+      <span>State: <span id="lState" class="chip"></span></span>
+      <span>Langkah: <span id="lCount" class="chip"></span></span>
+      <span id="lResult"></span>
+    </div>
+    <p id="lInfo" aria-live="polite" class="mt-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 p-4 text-sm"></p>
+    <div id="lLog" class="mt-3 h-40 overflow-y-auto rounded-xl bg-slate-900 text-slate-100 p-3 font-mono text-xs space-y-1"></div>
+    <p class="mt-3 text-sm"><b>Arti state:</b> q0 cari a berikutnya · q1 cari b · q2 cari c · q3 kembali ke kiri · q4 verifikasi akhir.</p>
+  </div>
+</section>
+
+<!-- ================= BAGIAN 3: STUDI KASUS ================= -->
+<section id="studi" class="section">
+  <p class="eyebrow">Bagian 3</p>
+  <h2 class="heading">Studi Kasus: buktikan aabbcc ∈ L(G)</h2>
+  <p class="lead">Diberikan L = { aⁿbⁿcⁿ | n ≥ 1 }. Susun grammar-nya dan turunkan string aabbcc.</p>
+
+  <div class="mt-6 flex flex-wrap gap-2" role="tablist">
+    <button class="tab tab-on" data-tab="t1">1. Input</button>
+    <button class="tab" data-tab="t2">2. Proses</button>
+    <button class="tab" data-tab="t3">3. Output / Analisis</button>
+  </div>
+
+  <div class="card mt-3">
+    <div id="t1" class="panel">
+      <p><b>String target:</b> <span class="chip">aabbcc</span> (n = 2)</p>
+      <p class="mt-3 font-bold">Grammar (bentuk non-contracting):</p>
+      <div class="mt-2 grid sm:grid-cols-2 gap-2 font-mono text-sm">
+        <span class="chip">1. S → aSBC</span><span class="chip">2. S → aBC</span><span class="chip">3. CB → BC</span><span class="chip">4. aB → ab</span>
+        <span class="chip">5. bB → bb</span><span class="chip">6. bC → bc</span><span class="chip">7. cC → cc</span>
+      </div>
+      <p class="mt-3 text-sm">V = {S, B, C}, Σ = {a, b, c}, simbol awal S.</p>
+    </div>
+    <div id="t2" class="panel hidden overflow-x-auto">
+      <table class="w-full text-sm text-left [&_td]:py-2 [&_td]:pr-4 [&_td]:border-b [&_td]:border-slate-200 dark:[&_td]:border-slate-800">
+        <thead><tr><th>Bentuk sentensial</th><th>Aturan</th><th>Alasan</th></tr></thead>
+        <tbody>
+          <tr><td class="font-mono">S</td><td>awal</td><td>Mulai dari simbol awal</td></tr>
+          <tr><td class="font-mono">aSBC</td><td>1</td><td>Tambah satu a, siapkan B dan C</td></tr>
+          <tr><td class="font-mono">aaBCBC</td><td>2</td><td>Akhiri rekursi S</td></tr>
+          <tr><td class="font-mono">aaBBCC</td><td>3</td><td>Urutkan: semua B di depan C</td></tr>
+          <tr><td class="font-mono">aabBCC</td><td>4</td><td>B di kanan a menjadi b</td></tr>
+          <tr><td class="font-mono">aabbCC</td><td>5</td><td>B di kanan b menjadi b</td></tr>
+          <tr><td class="font-mono">aabbcC</td><td>6</td><td>C di kanan b menjadi c</td></tr>
+          <tr><td class="font-mono font-bold text-emerald-600">aabbcc</td><td>7</td><td>C di kanan c menjadi c</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="t3" class="panel hidden space-y-3">
+      <p class="font-bold text-emerald-600">✔ S ⇒* aabbcc, sehingga aabbcc ∈ L(G).</p>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4"><summary class="cursor-pointer font-bold">Bagaimana jika salah memilih aturan?</summary>
+        <p class="mt-2 text-sm">Dari <span class="chip">aaBCBC</span>, pakai aturan 4 menjadi <span class="chip">aabCBC</span>, lalu aturan 6 menjadi <span class="chip">aabcBC</span>. Tidak ada aturan untuk cB, jadi derivasi buntu. Jalur buntu tidak menghasilkan string. Cukup ada <b>satu</b> jalur berhasil agar string diterima.</p></details>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4"><summary class="cursor-pointer font-bold">Apakah CB → BC sesuai bentuk αAβ → αγβ?</summary>
+        <p class="mt-2 text-sm">Tidak secara langsung, tetapi aturan ini non-contracting. Ia dapat dipecah dengan variabel bantu W dan Z: <span class="chip">CB → CZ</span>, <span class="chip">CZ → WZ</span>, <span class="chip">WZ → WC</span>, <span class="chip">WC → BC</span>.</p></details>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4"><summary class="cursor-pointer font-bold">Mengapa bukan Context Free? (Pumping Lemma)</summary>
+        <p class="mt-2 text-sm">Andaikan L context free dengan panjang pumping p. Ambil s = aᵖbᵖcᵖ = uvwxy, dengan |vwx| ≤ p dan |vx| ≥ 1. Karena |vwx| ≤ p, bagian vx paling banyak menyentuh dua jenis huruf. Saat dipompa (uv²wx²y), huruf ketiga tidak bertambah, sehingga jumlahnya tidak lagi sama. Kontradiksi, jadi L bukan context free.</p></details>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4"><summary class="cursor-pointer font-bold">Implementasi: pemeriksa string (Python)</summary>
+        <p class="mt-2 text-sm">Kode ini memeriksa keanggotaan L secara langsung. Ini bukan simulasi LBA.</p>
+        <div class="mt-3 rounded-xl overflow-hidden bg-slate-900 text-slate-100">
+          <div class="flex justify-between items-center px-4 py-2 bg-slate-800 text-xs"><span class="font-mono">cek.py</span><button id="copyBtn" class="rounded-lg bg-indigo-600 px-3 py-1 font-semibold">Copy Code</button></div>
+<pre class="p-4 overflow-x-auto text-sm font-mono"><code id="codeBlock">def cek_anbncn(s):
+    n = len(s) // 3
+    return n >= 1 and s == "a" * n + "b" * n + "c" * n
+
+for uji in ["abc", "aabbcc", "aabbc", "abcabc"]:
+    print(uji, cek_anbncn(uji))</code></pre>
+        </div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BAGIAN 4: KUIS ================= -->
+<section id="kuis" class="section">
+  <p class="eyebrow">Bagian 4</p>
+  <h2 class="heading">Kuis Evaluasi Mandiri</h2>
+  <p class="lead">Pilih satu jawaban per soal. Penjelasan muncul langsung.</p>
+  <div id="quiz" class="mt-8 space-y-4"></div>
+  <div class="card mt-4 flex flex-wrap items-center justify-between gap-3">
+    <p id="score" aria-live="polite" class="font-bold"></p>
+    <button id="quizReset" class="btn-soft">↺ Ulangi Kuis</button>
+  </div>
+</section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer id="referensi" class="scroll-mt-16 bg-slate-900 text-slate-300">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-10">
+    <div class="md:col-span-2">
+      <h2 class="text-lg font-bold text-white">Daftar Pustaka</h2>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li>Chomsky, N. (1959). On certain formal properties of grammars. <i>Information and Control</i>, 2(2), 137–167.</li>
+        <li>Hopcroft, J. E., Motwani, R., &amp; Ullman, J. D. (2006). <i>Introduction to Automata Theory, Languages, and Computation</i> (3rd ed.). Pearson.</li>
+        <li>Kuroda, S.-Y. (1964). Classes of languages and linear-bounded automata. <i>Information and Control</i>, 7(2), 207–223.</li>
+        <li>Linz, P. (2017). <i>An Introduction to Formal Languages and Automata</i> (6th ed.). Jones &amp; Bartlett Learning.</li>
+        <li>Sipser, M. (2013). <i>Introduction to the Theory of Computation</i> (3rd ed.). Cengage Learning.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-lg font-bold text-white">Dibuat oleh</h2>
+      <p class="mt-3 text-sm leading-7">Nama: <b>Samuel Anugerah Agung</b><br>NIM: <span class="font-mono">D121251016</span><br>Teknik Informatika<br>Universitas Hasanuddin</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* =========================================================
+   DATA (ubah di sini untuk merevisi aturan atau soal kuis)
+   ========================================================= */
+const RULES = [['S','aSBC'],['S','aBC'],['CB','BC'],['aB','ab'],['bB','bb'],['bC','bc'],['cC','cc']];
+
+// answer = nomor opsi yang benar, dimulai dari 0
+const QUIZ = [
+  { q:'Context Sensitive Grammar termasuk tipe berapa pada Hierarki Chomsky?', options:['Tipe-0','Tipe-1','Tipe-2','Tipe-3'], answer:1,
+    why:'CSG adalah Tipe-1. Tipe-2 adalah Context Free dan Tipe-3 adalah Regular.' },
+  { q:'Aturan mana yang TIDAK boleh ada dalam CSG? (S adalah simbol awal)', options:['aB → ab','CB → BC','AB → a','S → aSBC'], answer:2,
+    why:'AB → a memendekkan string (panjang 2 menjadi 1), melanggar syarat non-contracting.' },
+  { q:'Mesin yang mengenali bahasa context sensitive adalah...', options:['Linear Bounded Automata','Finite Automata','Pushdown Automata','Mealy Machine'], answer:0,
+    why:'LBA nondeterministik mengenali tepat kelas bahasa context sensitive.' },
+  { q:'Apa pembatas utama LBA dibanding Turing Machine biasa?', options:['Tidak bisa menulis di pita','Head hanya bergerak ke kanan','Hanya punya satu state','Ruang pita dibatasi sesuai panjang input'], answer:3,
+    why:'LBA tetap bisa membaca, menulis, dan bergerak dua arah, tetapi tidak keluar dari batas input.' },
+  { q:'Bahasa mana yang context sensitive tetapi bukan context free?', options:['a*b*','{ aⁿbⁿ }','{ aⁿbⁿcⁿ | n ≥ 1 }','{ (ab)ⁿ }'], answer:2,
+    why:'aⁿbⁿcⁿ butuh tiga jumlah yang sama. a*b* dan (ab)ⁿ regular, aⁿbⁿ context free.' }
+];
+
+const $ = id => document.getElementById(id);
+
+/* ================= TEMA & NAVIGASI ================= */
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('themeBtn').textContent = dark ? '☀️' : '🌙';
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+let saved = null;
+try { saved = localStorage.getItem('theme'); } catch (e) {}
+setTheme(saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+$('themeBtn').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+$('navMobile').innerHTML = $('navDesktop').innerHTML;
+$('menuBtn').onclick = () => $('navMobile').classList.toggle('hidden');
+$('navMobile').onclick = e => { if (e.target.tagName === 'A') $('navMobile').classList.add('hidden'); };
+
+/* ================= PEMUTAR OTOMATIS (dipakai 2 simulasi) ================= */
+function createPlayer(button, step, isDone, delay) {
+  let timer = null;
+  function stop() { clearTimeout(timer); timer = null; button.textContent = '▶ Play'; }
+  function tick() {
+    step();
+    if (isDone()) stop(); else timer = setTimeout(tick, delay());
+  }
+  button.onclick = () => {
+    if (timer) return stop();
+    if (isDone()) return;
+    button.textContent = '⏸ Pause';
+    timer = setTimeout(tick, 200);
+  };
+  return { stop };
+}
+
+/* ================= SIMULASI A: DERIVASI ================= */
+let history = [], pos = 0;
+
+// Menyusun seluruh langkah derivasi untuk nilai n
+function buildDerivation(n) {
+  let s = 'S';
+  const steps = [{ s, rule: null, at: -1 }];
+  const apply = r => {
+    const [lhs, rhs] = RULES[r];
+    const at = s.indexOf(lhs);
+    s = s.slice(0, at) + rhs + s.slice(at + lhs.length);
+    steps.push({ s, rule: r, at });
+  };
+  for (let i = 1; i < n; i++) apply(0);
+  apply(1);
+  while (s.includes('CB')) apply(2);
+  [3, 4, 5, 6].forEach(r => { while (s.includes(RULES[r][0])) apply(r); });
+  return steps;
+}
+
+function renderDerivation() {
+  const cur = history[pos], next = history[pos + 1];
+  $('dStep').textContent = `Langkah ${pos} dari ${history.length - 1}`;
+  $('dString').innerHTML = [...cur.s].map((ch, i) => {
+    let color = 'border-slate-300 dark:border-slate-700';
+    if (cur.rule !== null && i >= cur.at && i < cur.at + RULES[cur.rule][1].length)
+      color = 'border-emerald-500 bg-emerald-100 dark:bg-emerald-900';
+    if (next && i >= next.at && i < next.at + RULES[next.rule][0].length)
+      color = 'border-amber-500 bg-amber-100 dark:bg-amber-900';
+    return `<span class="cell ${color}">${ch}</span>`;
+  }).join('');
+
+  $('ruleList').innerHTML = RULES.map(([l, r], i) =>
+    `<li class="rounded-xl border-2 px-3 py-2 ${next && next.rule === i ? 'border-amber-500 bg-amber-50 dark:bg-amber-950' : 'border-slate-200 dark:border-slate-800'}">${i + 1}. ${l} → ${r}</li>`).join('');
+
+  $('dInfo').textContent = next
+    ? `Berikutnya: aturan ${next.rule + 1}, ganti "${RULES[next.rule][0]}" dengan "${RULES[next.rule][1]}" pada posisi ${next.at + 1}.`
+    : `Selesai! String "${cur.s}" hanya berisi terminal, jadi termasuk dalam bahasa.`;
+
+  $('dLog').innerHTML = history.slice(0, pos + 1).map((h, i) =>
+    `<div>${i}. ${h.rule === null ? 'Mulai' : `Aturan ${h.rule + 1}`} : ${h.s}</div>`).join('');
+  $('dLog').scrollTop = $('dLog').scrollHeight;
+  $('dPrev').disabled = pos === 0;
+  $('dNext').disabled = !next;
+}
+
+const dPlayer = createPlayer($('dPlay'),
+  () => { if (pos < history.length - 1) pos++; renderDerivation(); },
+  () => pos >= history.length - 1,
+  () => Number($('dSpeed').value));
+
+function resetDerivation() {
+  dPlayer.stop();
+  $('nValue').textContent = $('nSlider').value;
+  history = buildDerivation(Number($('nSlider').value));
+  pos = 0;
+  renderDerivation();
+}
+$('nSlider').oninput = resetDerivation;
+$('dReset').onclick = resetDerivation;
+$('dNext').onclick = () => { dPlayer.stop(); pos++; renderDerivation(); };
+$('dPrev').onclick = () => { dPlayer.stop(); pos--; renderDerivation(); };
+
+/* ================= SIMULASI B: LBA ================= */
+// Format: state -> simbol dibaca -> [simbol ditulis, arah, state baru]
+const DELTA = {
+  q0: { a:['X','R','q1'], Y:['Y','R','q4'] },
+  q1: { a:['a','R','q1'], Y:['Y','R','q1'], b:['Y','R','q2'] },
+  q2: { b:['b','R','q2'], Z:['Z','R','q2'], c:['Z','L','q3'] },
+  q3: { a:['a','L','q3'], b:['b','L','q3'], Y:['Y','L','q3'], Z:['Z','L','q3'], X:['X','R','q0'] },
+  q4: { Y:['Y','R','q4'], Z:['Z','R','q4'], '⊣':['⊣','S','terima'] }
+};
+let lba, loadedInput = 'aabbcc';
+
+const isHalted = () => lba.state === 'terima' || lba.state === 'tolak';
+
+function stepLBA() {
+  if (isHalted()) return;
+  const read = lba.tape[lba.head];
+  const move = DELTA[lba.state][read];
+  lba.count++;
+  if (!move) {
+    lba.info = `Tidak ada transisi untuk (${lba.state}, ${read}). Input DITOLAK.`;
+    lba.log.push(`${lba.count}. (${lba.state}, ${read}) → tolak`);
+    lba.state = 'tolak';
+  } else {
+    const [write, dir, to] = move;
+    const arah = { R:'geser kanan', L:'geser kiri', S:'diam' }[dir];
+    lba.info = `Di state ${lba.state} membaca "${read}": tulis "${write}", ${arah}, pindah ke ${to}.`;
+    if (to === 'terima') lba.info += ' Semua simbol sudah berpasangan. Input DITERIMA.';
+    lba.log.push(`${lba.count}. (${lba.state}, ${read}) → (${to}, ${write}, ${dir})`);
+    lba.tape[lba.head] = write;
+    lba.head += dir === 'R' ? 1 : dir === 'L' ? -1 : 0;
+    lba.state = to;
+  }
+  renderLBA();
+}
+
+function renderLBA() {
+  $('tape').innerHTML = lba.tape.map((ch, i) => {
+    const active = i === lba.head;
+    const color = active ? 'border-emerald-500 bg-emerald-100 dark:bg-emerald-900 -translate-y-1' : 'border-slate-300 dark:border-slate-700';
+    return `<span class="cell relative ${color}">${ch}${active ? '<span class="absolute -bottom-7 text-emerald-500">▲</span>' : ''}</span>`;
+  }).join('');
+  // Gulirkan pita agar head tetap terlihat (tanpa menggulir halaman)
+  const head = $('tape').children[lba.head];
+  $('tape').scrollLeft = head.offsetLeft - $('tape').offsetLeft - $('tape').clientWidth / 2;
+  $('lState').textContent = lba.state;
+  $('lCount').textContent = lba.count;
+  $('lInfo').textContent = lba.info;
+  $('lResult').textContent = lba.state === 'terima' ? '✔ DITERIMA' : lba.state === 'tolak' ? '✘ DITOLAK' : '';
+  $('lResult').className = lba.state === 'terima' ? 'text-emerald-500' : 'text-red-500';
+  $('lLog').innerHTML = lba.log.map(x => `<div>${x}</div>`).join('');
+  $('lLog').scrollTop = $('lLog').scrollHeight;
+  $('lNext').disabled = isHalted();
+}
+
+const lPlayer = createPlayer($('lPlay'), stepLBA, isHalted, () => 600);
+
+function resetLBA() {
+  lPlayer.stop();
+  lba = { tape: ['⊢', ...loadedInput, '⊣'], head: 1, state: 'q0', count: 0, log: [], info: 'Siap. Tekan Play atau Next.' };
+  renderLBA();
+}
+function loadInput() {
+  const value = $('lInput').value.trim().toLowerCase();
+  if (!/^[abc]{0,15}$/.test(value)) { $('lInfo').textContent = 'Input tidak valid: gunakan hanya huruf a, b, c.'; lPlayer.stop(); return; }
+  loadedInput = value;
+  resetLBA();
+}
+$('lLoad').onclick = loadInput;
+$('lInput').onkeydown = e => { if (e.key === 'Enter') loadInput(); };
+$('lReset').onclick = resetLBA;
+$('lNext').onclick = () => { lPlayer.stop(); stepLBA(); };
+
+/* ================= TABS & COPY CODE ================= */
+document.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('tab-on', b === btn));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.tab));
+});
+
+$('copyBtn').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('codeBlock').textContent);
+    $('copyBtn').textContent = 'Tersalin ✔';
+  } catch (e) {
+    // Cadangan: blok teksnya agar bisa disalin manual
+    window.getSelection().selectAllChildren($('codeBlock'));
+    $('copyBtn').textContent = 'Tekan Ctrl+C';
+  }
+  setTimeout(() => $('copyBtn').textContent = 'Copy Code', 2000);
+};
+
+/* ================= KUIS ================= */
+function renderQuiz() {
+  let correct = 0, answered = 0;
+  const showScore = () => {
+    $('score').textContent = answered < QUIZ.length
+      ? `Terjawab ${answered}/${QUIZ.length} · Benar ${correct}`
+      : `Skor akhir: ${Math.round(correct / QUIZ.length * 100)} (${correct} dari ${QUIZ.length} benar) ${correct === QUIZ.length ? '🎉' : ''}`;
+  };
+  $('quiz').innerHTML = '';
+  QUIZ.forEach((item, n) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<p class="font-bold">${n + 1}. ${item.q}</p>
+      <div class="mt-3 grid sm:grid-cols-2 gap-2">${item.options.map(o => `<button class="btn-soft text-left border-2 border-transparent disabled:!opacity-100">${o}</button>`).join('')}</div>
+      <p class="feedback hidden mt-3 rounded-xl p-3 text-sm" aria-live="polite"></p>`;
+    const buttons = card.querySelectorAll('button');
+    buttons.forEach((btn, i) => btn.onclick = () => {
+      const ok = i === item.answer;
+      answered++;
+      if (ok) correct++;
+      buttons.forEach(b => b.disabled = true);
+      buttons[item.answer].classList.add('!border-emerald-500', '!bg-emerald-100', 'dark:!bg-emerald-900');
+      if (!ok) btn.classList.add('!border-red-500', '!bg-red-100', 'dark:!bg-red-900');
+      const fb = card.querySelector('.feedback');
+      fb.textContent = (ok ? '✔ Benar! ' : '✘ Kurang tepat. ') + item.why;
+      fb.className = 'feedback mt-3 rounded-xl p-3 text-sm ' + (ok
+        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+        : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200');
+      showScore();
+    });
+    $('quiz').appendChild(card);
+  });
+  showScore();
+}
+$('quizReset').onclick = renderQuiz;
+
+/* ================= INISIALISASI ================= */
+resetDerivation();
+resetLBA();
+renderQuiz();
+// Render rumus setelah KaTeX selesai dimuat
+window.addEventListener('load', () => {
+  if (window.renderMathInElement) renderMathInElement(document.body, {
+    delimiters: [{ left:'\\[', right:'\\]', display:true }, { left:'\\(', right:'\\)', display:false }]
+  });
+});
+</script>
+</body>
+</html>
